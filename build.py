@@ -66,6 +66,7 @@ engine = substitute(engine, r"""r=`\n      self.maps = '${us(s)}';\n      import
 # Preload number-set glyphs before typesetting so the CSP can block all CDNs.
 engine += "\n;" + (modules/"@mathjax/mathjax-newcm-font/svg/dynamic/double-struck.js").read_text()
 engine += '\n;MathJax._.output.fonts["mathjax-newcm"].svg_ts.MathJaxNewcmFont.dynamicFiles["double-struck"].promise=Promise.resolve();'
+engine += "\n" + (root/"prompt.js").read_text()
 # ClearSpeak preferences for explicit grouping and LaTeX binomial notation.
 style = ("Roots_RootEnd:Matrix_Combinatoric:Fraction_GeneralEndFrac:"
          "AbsoluteValue_AbsEnd:Paren_Speak:Log_LnAsNaturalLog:Caps_SayCaps:"

@@ -77,6 +77,23 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
             assert "real numbers" in phrases[3] and "integers" in phrases[5]
             assert "matrix" in phrases[8] and "determinant" in phrases[9]
         if name.startswith("gemini-"):
+            buttons=viewer.locator(".prompt button")
+            buttons.nth(2).wait_for()
+            assert buttons.count()==3
+            first=buttons.first
+            prefix="Read prompt" if lang=="en" else "Lire l’énoncé"
+            text=f"Show that for every integer {phrases[0]}, {phrases[1]}"
+            assert first.get_attribute("aria-label")==prefix+". "+text
+            assert phrases[3] in buttons.last.get_attribute("aria-label")
+            assert phrases[4] in buttons.last.get_attribute("aria-label")
+            viewer.locator(".prompt p").first.click(position={"x":8,"y":12})
+            assert first.evaluate("b=>b===document.activeElement")
+            viewer.keyboard.press("Enter")
+            viewer.wait_for_function("s=>document.querySelector('.announce').textContent===s",arg=text)
+            viewer.keyboard.press("Tab")
+            assert viewer.evaluate("document.activeElement.closest('mjx-container') !== null")
+            viewer.locator("mjx-container").first.click()
+            assert not first.evaluate("b=>b===document.activeElement")
             assert phrases[-1]=={
                 "en":"the determinant of the 2 by 2 matrix Row 1: 3 1 Row 2: 2 4",
                 "fr":"déterminant de la matrice de dimension 2 par 2 Rangée 1: 3 1 Rangée 2: 2 4",
@@ -121,6 +138,8 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         if name=="exam-explore.html":
             assert phrases==["the fraction with numerator 6 and denominator 3 end fraction","the square root of 25 end root","x squared x cubed"]
             viewer.locator("nav a").first.click()
+            viewer.keyboard.press("Tab")
+            assert "Choice A. One" in viewer.evaluate("document.activeElement.getAttribute('aria-label')")
             viewer.keyboard.press("Tab")
             assert viewer.evaluate("document.activeElement.closest('mjx-container') !== null")
             viewer.keyboard.press("Enter")

@@ -70,6 +70,12 @@ The repository includes vendor/offline.js. With Node.js 22+, npm and Python 3, r
 
 The build embeds the speech worker and its rule maps in MathJax’s MathML-to-SVG component, then computes a script hash for each language. No user data is inserted into JavaScript. Review the adapter when upgrading MathJax. Run the browser suite again after any change.
 
+### Reading a whole question
+
+With a screen reader in the downloaded MathJax worksheet, click the text inside the question box or Tab to **Read prompt** (Option + Tab in Safari). The button label includes the prompt, maths and any parts or choices. Press Enter to request a repeat. Click a formula or Tab onward to explore it independently. Text remains selectable. Formula-only items keep their own maths controls. The native MathML preview and script-free export use the reader’s standard controls.
+
+Safari with VoiceOver read the first English problem through the displayed sum in one pass after a text click. Screen reader verbosity and focus changes can affect announcements. Replay depends on live region support.
+
 ### Speech in interactive exports
 
 From 1.0.1, MathJax uses ClearSpeak to announce the ends of roots and fractions and read binomial coefficients as combinations. For example, $\sqrt{x}+1$ ends with “end root plus one” and $\sqrt{x+1}$ ends with “plus one end root”. Re-export existing worksheets to get the new rules. The native MathML option uses the reader’s own speech settings.
