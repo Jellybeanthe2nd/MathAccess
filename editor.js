@@ -56,7 +56,7 @@ function preview(){
     const result=convert(input.value,get("language").value);
     frame.srcdoc=output=result.html;
     save.disabled=false;
-    get("status").textContent="Preview ready · Questions "+result.questions+" · Expressions "+result.formulas+" · Solution blocks removed "+result.solutions;
+    get("status").textContent="Preview ready · Questions "+result.questions+" · Expressions "+result.formulas+" · Solution blocks removed "+result.solutions + (result.warnings.length ? " · Review changes. "+result.warnings.join(" ") : "");
   }catch(err){frame.srcdoc="";get("error").textContent=err.message;}
 }
 get("language").onchange=preview;

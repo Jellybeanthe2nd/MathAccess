@@ -20,7 +20,7 @@ const escapeText = s => s.replaceAll("&","&amp;").replaceAll("<","&lt;").replace
 const commands = new Set(("frac dfrac tfrac sqrt sum prod int iint infty lim to sin cos tan log ln exp " +
   "alpha beta gamma delta epsilon theta pi sigma omega Delta Sigma pm mp times div cdot le leq ge geq ne neq " +
   "approx equiv in notin subset cup cap forall exists partial nabla left right big Big quad qquad " +
-  "mathrm mathbf text overline vec dots ldots cdots binom max min angle degree").split(" "));
+  "mathrm mathbf text overline vec dots ldots cdots binom max min angle degree mathbb displaystyle det gcd").split(" "));
 
 function convert(source,language="en") {
   const french=language==="fr";
@@ -28,6 +28,8 @@ function convert(source,language="en") {
   let title=french?"Fiche de mathématiques":"Maths worksheet", titled=false, body="", paragraph="", list="", item=false;
   let itemStart=-1, partStart=-1, choiceStart=-1;
   let parts=false, choices=false, part=0, choice=0, solutions=0, hidden=0;
+  const warnings=new Set(), aliases=new Map();
+  let problem="", sublist=false;
   let documentState="fragment", seenClass=false;
   const marks=n=>n===undefined?"":" ("+n+(n==="1"?" point)":" points)");
   const letter=i=>String.fromCharCode(96+i);
@@ -56,10 +58,7 @@ function convert(source,language="en") {
     const display=closing==="\\]" || closing==="$$";
     if(!equation.trim() || equation.length>1000 || ++formulas>200)
       fail("Use nonempty maths up to 1,000 characters and at most 200 expressions.",start);
-    for(const [token] of equation.matchAll(/\\(?:[a-zA-Z]+|.)/g)){
-      if(!commands.has(token.slice(1)) && !/^\\[,;:! %{}|]$/.test(token))
-        fail("Unsupported maths command "+token+". See README.md.",start);
-    }
+    equation=prepareMath(equation,aliases,message=>fail(message,start));
     let result;
     try{
       result=katex.renderToString(equation.trim(),{output:"mathml",displayMode:display,
@@ -80,7 +79,7 @@ function convert(source,language="en") {
   // Reject ambiguous boundaries instead of guessing where a solution ends.
   if(/[\x00-\x08\x0b\x0c\x0e-\x1f]|\^\^/.test(source))
     throw Error("Use plain UTF-8 LaTeX without control codes.");
-  const lines=source.split(/\r\n?|\n/);
+  const lines=sourceLines(source,warnings);
   for(let i=0;i<lines.length;i++){
     const trimmed=lines[i].replace(/(?<!\\)%.*/,"").trim();
     const begin=/^\\begin\{solution\}(?:\[\d+(?:\.\d+)?(?:in|cm|mm|pt)\])?$/.test(trimmed);
@@ -98,9 +97,10 @@ function convert(source,language="en") {
     if(hidden) lines[i]="";
   }
   if(hidden) fail("Close the solution before exporting.",hidden);
+  prepareTemplate(lines,warnings,aliases,fail);
   for(const raw of lines){
     line++;
-    const s=raw.replace(/(?<!\\)%.*/,"").trim();
+    let s=raw.replace(/(?<!\\)%.*/,"").trim();
     if(!s){if(!closing && !raw.trim()) flush();continue;}
     if(!closing){
       if(documentState==="ended") fail("Remove text after the document.");
@@ -122,7 +122,7 @@ function convert(source,language="en") {
       }
       if(/^\\(?:noprintanswers|addpoints|maketitle|usepackage\{amsmath\})$/.test(s)) continue;
       if(/\\printanswers|\\documentclass.*answers/.test(s)) fail("Remove answer-key settings. Only student copies are supported.");
-      if(documentState==="preamble" && !s.startsWith("\\title{")) fail("Unsupported preamble. Keep only the class, title, amsmath and student settings.");
+      if(documentState==="preamble" && !s.startsWith("\\title{")) fail("Unsupported preamble. Check supported packages and shortcuts in README.md. Remove custom logic.");
       const heading=s.match(/^\\(title|section|subsection)\*?\{([^{}\\$]+)\}$/);
       if(heading){
         flush();
@@ -138,6 +138,33 @@ function convert(source,language="en") {
           body+="<"+tag+">"+escapeText(name)+"</"+tag+">";
         }
         continue;
+      }
+      const block=s.match(/^\\(begin|end)\{(problem|exercise|question)\}$/);
+      if(block){
+        if(block[1]==="begin"){
+          if(list || problem) fail("Close the previous list or problem first.");
+          problem=block[2];
+          list="questions";
+          s="\\question";
+          warnings.add("Problems are numbered as questions. Check numbering and part labels.");
+        }else{
+          if(problem!==block[2] || sublist) fail("Check the problem name and close its part list first.");
+          problem="";
+          s="\\end{questions}";
+        }
+      }else if(problem){
+        if(/^\\begin\{enumerate\}(?:\[label=\(\\alph\*\)\])?$/.test(s)){
+          sublist=true;
+          s="\\begin{parts}";
+          warnings.add("Nested exercises use lettered parts. Check cross-references.");
+        }else if(s==="\\end{enumerate}" && sublist){
+          sublist=false;
+          s="\\end{parts}";
+        }else if(sublist && /^\\item(?:\s|$)/.test(s)){
+          s="\\part"+s.slice(5);
+        }else if(/^\\(?:question\b|(?:begin|end)\{(?:questions|parts|enumerate)\})/.test(s)){
+          fail("Use one enumerate list of items within each problem.");
+        }
       }
       const group=s.match(/^\\(begin|end)\{(enumerate|questions|parts|choices)\}$/);
       if(group){
@@ -221,7 +248,7 @@ function convert(source,language="en") {
           closing=pair==="\\("?"\\)":pair==="\\["?"\\]":pair==="$$"?"$$":"$";
           start=line;i+=closing.length;
         }else{
-          if(rest[i]==="\\") fail("Unsupported command or delimiter. Check the supported LaTeX guide.");
+          if(rest[i]==="\\") fail("Unsupported command "+(rest.slice(i).match(/^\\[A-Za-z]+/)?.[0] || "or delimiter")+". Check the supported LaTeX guide.");
           paragraph+=escapeText(rest[i++]);
         }
       }
@@ -229,6 +256,7 @@ function convert(source,language="en") {
     if(closing) equation+=" "; else paragraph+=" ";
   }
   if(closing) fail("Missing "+closing+" to close the maths.",start);
+  if(problem) fail("Close the open "+problem+" environment.");
   if(list) fail("Close the open "+list+" list.");
   if(["preamble","open"].includes(documentState)) fail("Add the missing document boundary.");
   flush();
@@ -241,5 +269,5 @@ function convert(source,language="en") {
     '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'">'+
     '<title>'+heading+'</title><style>'+readerStyle+'</style></head><body><main>'+
     '<h1>'+heading+'</h1>'+nav+body+'</main></body></html>';
-  return {html,questions,formulas,solutions};
+  return {html,questions,formulas,solutions,warnings:[...warnings]};
 }

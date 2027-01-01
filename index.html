@@ -42,7 +42,7 @@ code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold;color:#005d5
 <p>Use <code>\begin{questions}</code> with <code>\question[7]</code>, <code>parts</code> with <code>\part[4]</code> and <code>choices</code> with <code>\choice</code> or <code>\CorrectChoice</code>. Both choice commands look identical in student copies. Use integer marks and put each command at the start of a line. Put environment boundaries on their own lines. Load the exam example to try it.</p>
 <p>For projects use a separate line like <code>\input{algebra}</code> for each file. Select all files in one folder. No directories, PDFs or ZIPs.</p>
 <p>Use plain text and blank lines between paragraphs. Put \title{Title}, \section{Heading}, \begin{enumerate} and \end{enumerate} on separate lines. Start each question with \item followed by a space. Numbers continue across lists.</p>
-<p>Use $x^2$ or \(x\) inline and \[\frac{1}{2}\] or $$x$$ for display. Use simple expressions only. Leave out packages and custom commands. See README.md for limits.</p>
+<p>Use $x^2$ or \(x\) inline and \[\frac{1}{2}\] or $$x$$ for display. Use problem or exercise blocks with an optional enumerate list of parts. Common layout packages, number-set shortcuts like \newcommand{\R}{\mathbb{R}} and rectangular matrices are supported. Review conversion notices before sharing. See README.md for limits.</p>
 <p>Choose MathJax for keyboard exploration or MathML if scripts are blocked. Both files work locally. Check with the student's screen reader before sharing. Use heading navigation or the question links and browser zoom.</p></details>
 <div class="row"><input type="file" multiple aria-describedby="instructions" aria-label="Open LaTeX files" accept=".tex,.txt" id="file"><label>Worksheet language <select id="language"><option value="en">English</option><option value="fr">Français</option></select></label><button id="sample">Load problem set</button><button id="exam">Load exam</button></div>
 <p id="status" role="status"></p><p role="alert" id="error"></p>
@@ -61,6 +61,7 @@ code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold;color:#005d5
 </main>
 <script src="vendor/katex.min.js"></script>
 <script src="project.js"></script>
+<script src="template.js"></script>
 <script src="worksheet.js"></script>
 <script src="vendor/offline.js"></script>
 <script src="export.js"></script>

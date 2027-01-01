@@ -1,0 +1,73 @@
+\documentclass[11pt,a4paper]{article}\
+\
+\usepackage[margin=1in]{geometry}\
+\usepackage{amsmath,amssymb,amsthm,mathtools}\
+\usepackage{enumitem}\
+\usepackage{fancyhdr}\
+\usepackage{xcolor}\
+\usepackage{hyperref}\
+\
+% Toggle solutions on/off by commenting/uncommenting the next line\
+% \newif\ifshowsolutions\
+% \showsolutionstrue\
+\
+% Running header and footer\
+\pagestyle{fancy}\
+\fancyhf{}\
+\lhead{Course Name -- Problem Set 1}\
+\rhead{Your Name}\
+\cfoot{\thepage}\
+\
+% Problem and solution environments\
+\theoremstyle{definition}\
+\newtheorem{problem}{Problem}\
+\
+\newenvironment{solution}{%\
+&#x20; \par\noindent\textbf{\color{teal}Solution. }\ignorespaces\
+}{%\
+&#x20; \hfill$\blacksquare$\par\medskip\
+}\
+\
+% Common math shortcuts\
+\newcommand{\N}{\mathbb{N}}\
+\newcommand{\Z}{\mathbb{Z}}\
+\newcommand{\Q}{\mathbb{Q}}\
+\newcommand{\R}{\mathbb{R}}\
+\newcommand{\C}{\mathbb{C}}\
+\
+\title{\textbf{Problem Set 1}}\
+\author{Your Name \\\ \small Course Title / Semester}\
+\date{\today}\
+\
+\begin{document}\
+\maketitle\
+\thispagestyle{fancy}\
+\
+\begin{problem}\
+Show that for every integer $n \ge 1$,\
+\\[\
+&#x20; \sum\_{k=1}^{n} k = \frac{n(n+1)}{2}.\
+\\]\
+\end{problem}\
+\
+\begin{solution}\
+Pairing the first and last terms gives $n/2$ pairs (or using induction: the base case $n=1$ holds, and assuming the formula for $n$ yields $\frac{n(n+1)}{2} + (n+1) = \frac{(n+1)(n+2)}{2}$).\
+\end{solution}\
+\
+\begin{problem}\
+Prove that $\sqrt{2}$ is irrational.\
+\end{problem}\
+\
+\begin{solution}\
+Suppose $\sqrt{2} = \frac{p}{q}$ with coprime integers $p, q \in \Z$, $q \neq 0$. Then $p^2 = 2q^2$, so $p$ is even; writing $p = 2m$ gives $2m^2 = q^2$, so $q$ is also even, contradicting $\gcd(p,q)=1$.\
+\end{solution}\
+\
+\begin{problem}\
+Evaluate the following:\
+\begin{enumerate}[label=(\alph\*)]\
+&#x20; \item $\displaystyle \int_0^1 x e^{-x}\\,dx$\
+&#x20; \item $\displaystyle \det \begin{pmatrix} 3 & 1 \\\ 2 & 4 \end{pmatrix}$\
+\end{enumerate}\
+\end{problem}\
+\
+\end{document}

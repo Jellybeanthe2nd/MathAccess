@@ -63,6 +63,9 @@ worker = "self.maps='local';self.offlineMaps=" + json.dumps(maps, separators=(",
 engine = (mj/"mml-svg.js").read_text()
 engine = substitute(engine, r"""r=`\n      self.maps = '${us(s)}';\n      importScripts('${us(n)}');\n    `""",
                     "r="+json.dumps(worker))
+# Preload number-set glyphs before typesetting so the CSP can block all CDNs.
+engine += "\n;" + (modules/"@mathjax/mathjax-newcm-font/svg/dynamic/double-struck.js").read_text()
+engine += '\n;MathJax._.output.fonts["mathjax-newcm"].svg_ts.MathJaxNewcmFont.dynamicFiles["double-struck"].promise=Promise.resolve();'
 # ClearSpeak preferences for explicit grouping and LaTeX binomial notation.
 style = ("Roots_RootEnd:Matrix_Combinatoric:Fraction_GeneralEndFrac:"
          "AbsoluteValue_AbsEnd:Paren_Speak:Log_LnAsNaturalLog:Caps_SayCaps:"

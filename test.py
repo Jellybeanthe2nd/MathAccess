@@ -71,8 +71,17 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         print(lang, phrases if count < 20 else f"{count} expressions")
         assert all(phrases) and len(phrases)==count
         assert "empty" not in " ".join(phrases)
-        if lang=="fr" and not name.startswith("pairs-"):
+        if lang=="fr" and not name.startswith(("pairs-", "gemini-")):
             assert "racine" in phrases[1]
+        if name=="sets.html":
+            assert "real numbers" in phrases[3] and "integers" in phrases[5]
+            assert "matrix" in phrases[8] and "determinant" in phrases[9]
+        if name.startswith("gemini-"):
+            assert phrases[-1]=={
+                "en":"the determinant of the 2 by 2 matrix Row 1: 3 1 Row 2: 2 4",
+                "fr":"déterminant de la matrice de dimension 2 par 2 Rangée 1: 3 1 Rangée 2: 2 4",
+            }[lang]
+            assert "root" in phrases[2] or "racine" in phrases[2]
         if name.startswith("pairs-"):
             spoken = dict(zip(expressions, phrases))
             # Compare every expression, including across the original pair boundaries.
@@ -174,6 +183,68 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         assert not page.locator("iframe").get_attribute("srcdoc")
     def upload(name, text):
         return {"name":name, "mimeType":"text/plain", "buffer":text.encode()}
+    # Both the text as copied from chat and the underlying TeX document.
+    gemini=(root/"tests/gemini.tex").read_text()
+    pasted=(root/"tests/gemini-paste.txt").read_text()
+    source.fill(pasted)
+    page.click("#update")
+    assert not page.inner_text("#error"),page.inner_text("#error")
+    status=page.inner_text("#status")
+    assert "chat escaping" in status and "Solution blocks removed 2" in status
+    native=page.locator("iframe").get_attribute("srcdoc")
+    assert "Problem Set 1" in native and "Your Name" not in native
+    assert all(t not in native for t in ["Pairing", "coprime", "contradicting", "the base case"])
+    student_copy=enhanced("gemini-paste.html",5,"en")
+    for filename in ("gemini.tex","gemini-paste.txt"):
+        page.set_input_files("#file",root/"tests"/filename)
+        page.wait_for_function("document.querySelector('#save').disabled===false || document.querySelector('#error').textContent")
+        assert not page.inner_text("#error"), page.inner_text("#error")
+        assert page.locator("iframe").get_attribute("srcdoc")==native
+        assert enhanced("gemini-"+filename+".html",5,"en")==student_copy
+    page.select_option("#language","fr")
+    enhanced("gemini-fr.html",5,"fr")
+    page.select_option("#language","en")
+    import re
+    changed=re.sub(r"(?s)(\\begin\{solution\}).*?(\\end\{solution\})",r"\1\nSENTINEL\n\2",gemini)
+    source.fill(changed)
+    page.click("#update")
+    assert enhanced("gemini-key.html",5,"en")==student_copy
+    page.select_option("#format","native")
+    with page.expect_download() as dl:
+        save.press("Enter")
+    path=Path(tmp)/"gemini-native.html"
+    dl.value.save_as(path)
+    assert path.read_text()==native
+    viewer=browser.new_page(offline=True)
+    viewer.goto(path.as_uri())
+    assert viewer.locator("h2").all_inner_texts()==["Question 1","Question 2","Question 3"]
+    assert viewer.locator("h3").all_inner_texts()==["Part a","Part b"]
+    assert viewer.locator("mtr").count()==2
+    assert viewer.locator("mtd").all_text_contents()==["3","1","2","4"]
+    assert viewer.locator("math").count()==5
+    viewer.close()
+    page.select_option("#format","explore")
+    variant=gemini.replace("problem}", "exercise}").replace(
+        r"$\sqrt{2}$",r"$\sqrt{2}$ and $x\in\R$, $\N$, $\Z$, $\Q$, $\C$, $\begin{bmatrix}1&2\\3&4\end{bmatrix}$, $\begin{vmatrix}1&2\\3&4\end{vmatrix}$")
+    source.fill(variant)
+    page.click("#update")
+    assert not page.inner_text("#error"),page.inner_text("#error")
+    enhanced("sets.html",12,"en")
+    for bad in [
+        gemini.replace(r"\end{solution}","",1),
+        gemini.replace(r"% \showsolutionstrue",r"\showsolutionstrue"),
+        gemini.replace(r"\mathbb{R}",r"\input{key}"),
+        gemini.replace(r"\newenvironment{solution}",r"\newenvironment{answer}"),
+        gemini.replace("3 & 1","3"),
+        gemini.replace(r"3 & 1 \\ 2 & 4",r"3 \\ 2"),
+        gemini.replace(r"\end{problem}",r"\end{exercise}",1),
+        gemini.replace("hyperref","unknownpackage"),
+        pasted.replace(r"\end{solution}",r"\end{solution} key",1),
+    ]:
+        source.fill(bad)
+        page.click("#update")
+        assert save.is_disabled() and "Line " in page.inner_text("#error")
+        assert not page.locator("iframe").get_attribute("srcdoc")
     main=upload("main.tex",r"\input{quiz}")
     for files in [[main, upload("misc.tex","missing")],
                   [main,upload("quiz.tex",r"\input{main}")],
