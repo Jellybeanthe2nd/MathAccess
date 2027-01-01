@@ -4,6 +4,9 @@ const readerStyle = [
   "h1,h2,h3{line-height:1.25}h1{font: bold 1.9em/1.2 Georgia,serif}",
   "h2{margin-top:1.6em;border-top:2px solid #abc7c3;padding-top:.8em}",
   "h3{font-size:1.1em;color:#00594f;margin-bottom:0}p{margin:.55em 0}",
+  "summary{cursor:pointer;font-weight:600;padding:.4em 0}details{margin-bottom:.8em}",
+  "mjx-container{font-size:118%}mjx-container:focus{outline:3px solid #a53b00;outline-offset:1px}",
+  ".inline:focus-within{outline:3px solid #a53b00;outline-offset:2px}",
   "a{color:#00594f;display:inline-block;padding:.2em .45em}",
   "nav{background:#edf6f3;padding:.65em;border-radius:.4em}",
   ":focus,:target{outline:3px solid #a53b00;outline-offset:3px}",
@@ -65,6 +68,8 @@ function convert(source,language="en") {
       fail("Check the maths. "+err.message.slice(0,140),start);
     }
     const math=result.slice(result.indexOf("<math "),result.lastIndexOf("</math>")+7)
+      // KaTeX emits spacing-only text for \, which SRE speaks as "empty".
+      .replace(/<mtext>\u2009<\/mtext>/g,'<mspace width="0.167em"></mspace>')
       .replace(/<annotation\b[^>]*>[\s\S]*?<\/annotation>/g,"");
     if(!math.startsWith("<math ")) fail("Could not create MathML.",start);
     if(display){flush();body+='<div class="display" tabindex="0" role="group" aria-label="'+(french?"Équation":"Displayed equation")+'">'+math+'</div>';}

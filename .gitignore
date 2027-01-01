@@ -5,3 +5,5 @@ __pycache__/
 *.aux
 *.zip
 worksheet.html
+
+node_modules/

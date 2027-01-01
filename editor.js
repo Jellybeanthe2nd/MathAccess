@@ -46,7 +46,7 @@ const input=get("source"), frame=document.querySelector("iframe"), save=get("sav
 let revision=0, output="";
 function reset(message){
   revision++;output="";save.disabled=true;
-  frame.srcdoc="";
+  if(message) frame.srcdoc="";
   get("error").textContent="";
   get("status").textContent=message;
 }
@@ -57,7 +57,7 @@ function preview(){
     frame.srcdoc=output=result.html;
     save.disabled=false;
     get("status").textContent="Preview ready · Questions "+result.questions+" · Expressions "+result.formulas+" · Solution blocks removed "+result.solutions;
-  }catch(err){get("error").textContent=err.message;}
+  }catch(err){frame.srcdoc="";get("error").textContent=err.message;}
 }
 get("language").onchange=preview;
 input.oninput=()=>reset("Source changed. Update the preview to download.");
@@ -94,8 +94,15 @@ get("file").onchange=async event=>{
 };
 save.onclick=()=>{
   if(!output)return;
+  let html;
+  try {
+    html=studentCopy(output,get("language").value,get("format").value==="explore");
+  } catch {
+    get("error").textContent="MathJax is unavailable. Extract the whole folder or select MathML.";
+    return;
+  }
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([output],{type:"text/html;charset=utf-8"}));
+  a.href=URL.createObjectURL(new Blob([html],{type:"text/html;charset=utf-8"}));
   a.download="worksheet.html";a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 };

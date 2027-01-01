@@ -8,7 +8,8 @@ root = Path(__file__).resolve().parent
 with sync_playwright() as pw, TemporaryDirectory() as tmp:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
     page = browser.new_page(offline=True)
-    page.set_default_timeout(3500)
+    page.on("console",lambda m:errors.append(m.text[:200]) if m.type=="error" else None)
+    page.set_default_timeout(9000)
     requests, errors = [], []
     page.on("request", lambda r: requests.append(r.url))
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -50,12 +51,57 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     assert expected and "SECRETORCHID" not in expected
     assert "CorrectChoice" not in expected and "second option" not in expected
     assert "solution" not in expected.lower()
+    def enhanced(name, count, lang):
+        with page.expect_download() as dl:
+            save.press("Enter")
+        target=Path(tmp)/name
+        dl.value.save_as(target)
+        data=target.read_text()
+        assert data.count("<script>")==1 and "SECRETORCHID" not in data
+        assert "CorrectChoice" not in data and "second option" not in data
+        assert "SENTINEL" not in data
+        viewer=browser.new_page(offline=True)
+        viewer.on("pageerror", lambda error: errors.append(str(error)))
+        viewer.on("request", lambda request: requests.append(request.url))
+        viewer.on("console", lambda m: errors.append(m.text[:220]) if m.type=="error" else None)
+        viewer.goto(target.as_uri())
+        formula=viewer.locator('mjx-container[data-semantic-locale="'+lang+'"]')
+        formula.nth(count-1).wait_for(timeout=9000)
+        phrases=formula.evaluate_all("nodes=>nodes.map(n=>n.getAttribute('data-semantic-speech-none'))")
+        print(lang, phrases)
+        assert all(phrases) and len(phrases)==count
+        assert "empty" not in " ".join(phrases)
+        if lang=="fr":
+            assert "racine" in phrases[1]
+        if name=="exam-explore.html":
+            assert phrases==["six thirds","the square root of 25","x squared x cubed"]
+            viewer.locator("nav a").first.click()
+            viewer.keyboard.press("Tab")
+            assert viewer.evaluate("document.activeElement.closest('mjx-container') !== null")
+            viewer.keyboard.press("Enter")
+            viewer.keyboard.press("ArrowDown")
+            assert "Numerator 6" in viewer.locator("main").aria_snapshot()
+            viewer.keyboard.press("ArrowRight")
+            assert "Denominator 3" in viewer.locator("main").aria_snapshot()
+            viewer.keyboard.press("Escape")
+            viewer.set_viewport_size({"width":320,"height":640})
+            assert viewer.evaluate("document.documentElement.scrollWidth<=320")
+        viewer.close()
+        return data
+
+    first=enhanced("exam-explore.html",3,"en")
+    if os.getenv("EXAM_OUTPUT"):
+        Path(os.environ["EXAM_OUTPUT"]).write_text(first)
+    page.select_option("#language","fr")
+    enhanced("exam-fr.html",3,"fr")
+    page.select_option("#language","en")
     # Changing the entire key, including a title and maths, must be invisible.
     changed=exam.replace(r"\CorrectChoice",r"\choice").replace("SECRETORCHID.",
         "\\title{SENTINEL}\n$999$\n<script>throw Error()</script>")
     source.fill(changed)
     page.click("#update")
     assert page.locator("iframe").get_attribute("srcdoc")==expected
+    assert enhanced("changed.html",3,"en")==first
     for bad in [exam.replace(r"\part[9]",r"\part [9]"),
                 exam.replace("noprintanswers","printanswers"),
                 exam.replace("{exam}","[answers]{exam}"),
@@ -82,6 +128,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         page.get_by_text("Import failed. Previous source retained.",exact=True).wait_for()
         assert save.is_disabled()
     page.set_input_files("#file",[upload("quiz.tex",exam),main])
+    page.select_option("#format","native")
     with page.expect_download() as dl:
         save.press("Enter")
     student=Path(tmp)/"student.html"
@@ -101,6 +148,9 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.click("#sample")
     source.fill("New")
     page.set_input_files("#file", root/"sample.tex")
+    page.get_by_text("Preview ready",exact=False).wait_for()
+    enhanced("worksheet-explore.html",7,"en")
+    page.select_option("#format","native")
     with page.expect_download() as download:
         save.press("Enter")
     path=Path(tmp)/"worksheet.html"
