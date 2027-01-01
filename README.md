@@ -59,9 +59,15 @@ The repository includes vendor/offline.js. With Node.js 22+, npm and Python 3, r
 
 The build embeds the speech worker and its rule maps in MathJax’s MathML-to-SVG component, then computes a script hash for each language. No user data is inserted into JavaScript. Review the adapter when upgrading MathJax. Run the browser suite again after any change.
 
+### Speech in interactive exports
+
+From 1.0.1, MathJax uses ClearSpeak to announce the ends of roots and fractions and read binomial coefficients as combinations. For example, $\sqrt{x}+1$ ends with “end root plus one” and $\sqrt{x+1}$ ends with “plus one end root”. Re-export existing worksheets to get the new rules. The native MathML option uses the reader’s own speech settings.
+
+The offline browser tests check generated text and keyboard focus labels in English and French. Try both roots and $\binom{5}{2}$ with your screen reader. Listen for “5 choose 2” or “2 parmi 5”. Exploring inside the binomial may still announce parentheses and rows. Implicit multiplication can still sound like adjacent terms.
+
 ### Verification and remaining manual checks
 
-Test both editor and downloaded file. Record browser, OS, screen reader, voices, fonts and any maths add-on versions with the results. On macOS and Safari 27.0.1, VoiceOver read the downloaded English exam as “six thirds”, “the square root of 25” and “x squared x cubed”. Exploration announced numerator 6 and denominator 3. Some speech repeated and multiplication was implicit. This spot check covers only these examples. French speech audio, NVDA, braille, Firefox and learner trials are unverified.
+Test both editor and downloaded file. Record browser, OS, screen reader, voices, fonts and any maths add-on versions with the results. In 1.0.1, a Safari VoiceOver spot check of the downloaded English worksheet confirmed both root boundaries and “five choose two” on keyboard focus. VoiceOver sometimes repeated the start of the phrase. In version 1.0.0 on macOS and Safari 27.0.1, VoiceOver read the downloaded English exam as “six thirds”, “the square root of 25” and “x squared x cubed”. Exploration announced numerator 6 and denominator 3. Some speech repeated and multiplication was implicit. This spot check covers only these examples. French speech audio, NVDA, braille, Firefox and learner trials are unverified.
 
 - With keyboard only, Tab and Shift+Tab through controls and preview. Check visible focus and no traps. Remove a closing delimiter and update. Confirm the error is announced and download disabled. Repair it and check status feedback. Test zoom at 200% and 400%, high contrast, clipping and scrolling.
 - On macOS open the download in Safari and toggle VoiceOver with Command-F5. Use Control-Option-U to review headings and links. Jump to question 3, then move through the expression with Control-Option-Right. Try Control-Option-Shift-Down to interact where supported.

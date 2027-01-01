@@ -37,9 +37,11 @@ worker = "self.maps='local';self.offlineMaps=" + json.dumps(maps, separators=(",
 engine = (mj/"mml-svg.js").read_text()
 engine = substitute(engine, r"""r=`\n      self.maps = '${us(s)}';\n      importScripts('${us(n)}');\n    `""",
                     "r="+json.dumps(worker))
+# ClearSpeak preferences for explicit grouping and LaTeX binomial notation.
+style = "Roots_RootEnd:Matrix_Combinatoric:Fraction_GeneralEndFrac"
 scripts = {}
 for lang in ("en","fr"):
-    config = 'window.MathJax={options:{sre:{locale:"'+lang+'"}},svg:{fontCache:"local"}};\n'
+    config = 'window.MathJax={options:{sre:{locale:"'+lang+'",style:"'+style+'"}},svg:{fontCache:"local"}};\n'
     script = "/*\n" + notices.replace("*/","* /") + "*/\n" + config + engine
     script = script.replace("\r\n","\n").replace("\r","\n")
     assert "</script" not in script.lower() and "<!--" not in script

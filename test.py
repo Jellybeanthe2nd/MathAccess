@@ -73,8 +73,26 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         assert "empty" not in " ".join(phrases)
         if lang=="fr":
             assert "racine" in phrases[1]
+        if name.startswith("scope-"):
+            root_word, end, choose, variable, fraction = {
+                "en": ("the square root of", "end root", "5 choose 2", "n choose k",
+                       "the fraction with numerator 1 and denominator x"),
+                "fr": ("la racine carrée de", "fin racine", "2 parmi 5", "k parmi n",
+                       "fraction avec numérateur 1 et dénominateur x"),
+            }[lang]
+            finish = "end fraction" if lang=="en" else "fin fraction"
+            assert phrases == [
+                f"{root_word} x {end} plus 1", f"{root_word} x plus 1 {end}",
+                choose, variable, f"{root_word} {root_word} x {end} plus 1 {end}",
+                f"{fraction} {finish} plus 1", f"{fraction} plus 1 {finish}",
+            ]
+            for i, phrase in enumerate(phrases):
+                viewer.locator("nav a").nth(i).click()
+                viewer.keyboard.press("Tab")
+                label = viewer.evaluate("document.activeElement.getAttribute('aria-label')")
+                assert label and label.startswith(phrase + ","), label
         if name=="exam-explore.html":
-            assert phrases==["six thirds","the square root of 25","x squared x cubed"]
+            assert phrases==["the fraction with numerator 6 and denominator 3 end fraction","the square root of 25 end root","x squared x cubed"]
             viewer.locator("nav a").first.click()
             viewer.keyboard.press("Tab")
             assert viewer.evaluate("document.activeElement.closest('mjx-container') !== null")
@@ -102,6 +120,15 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     page.click("#update")
     assert page.locator("iframe").get_attribute("srcdoc")==expected
     assert enhanced("changed.html",3,"en")==first
+    scope = [r"\sqrt{x}+1", r"\sqrt{x+1}", r"\binom{5}{2}", r"\binom{n}{k}",
+             r"\sqrt{\sqrt{x}+1}", r"\frac{1}{x}+1", r"\frac{1}{x+1}"]
+    source.fill("\\begin{questions}\n" + "\n".join(
+        "\\question $" + expr + "$" for expr in scope) + "\n\\end{questions}")
+    page.click("#update")
+    for lang in ("en", "fr"):
+        page.select_option("#language", lang)
+        enhanced(f"scope-{lang}.html", len(scope), lang)
+    page.select_option("#language","en")
     for bad in [exam.replace(r"\part[9]",r"\part [9]"),
                 exam.replace("noprintanswers","printanswers"),
                 exam.replace("{exam}","[answers]{exam}"),
