@@ -82,6 +82,10 @@ Test both editor and downloaded file. Record browser, OS, screen reader, voices,
 
 Report conversion problems with the smallest synthetic input, expected reading, observed output, browser and assistive technology versions. Never include private exams, answer keys or student data. Include a regression test with parser or export changes.
 
+## Development credits
+
+Jellybeanthe2nd directs MathAccess. OpenAI Codex helped write the code, documentation and tests. MathAccess runs offline without an AI model or API.
+
 ## License
 
 Original code, examples and documentation are MIT licensed under LICENSE. The unmodified dist/katex.min.js from [KaTeX 0.19.8](https://www.npmjs.com/package/katex/v/0.19.8) is bundled under MIT, copyright Khan Academy and other contributors. Preserve vendor/LICENSE-KaTeX.txt. Playwright and Chromium are external test tools and are excluded from this distribution.
