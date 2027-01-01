@@ -1,0 +1,126 @@
+"""Exercise the same local files a teacher and student open."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import os
+from playwright.sync_api import sync_playwright
+
+root = Path(__file__).resolve().parent
+with sync_playwright() as pw, TemporaryDirectory() as tmp:
+    browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM"))
+    page = browser.new_page(offline=True)
+    page.set_default_timeout(3500)
+    requests, errors = [], []
+    page.on("request", lambda r: requests.append(r.url))
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.goto((root / "index.html").as_uri())
+    source = page.locator("#source")
+    save = page.locator("#save")
+    frame = page.frame_locator("iframe")
+    print(page.locator("#status").inner_text(),page.locator("#error").inner_text(),errors)
+    assert source.input_value() == (root/"sample.tex").read_text()
+    frame.locator("math").first.wait_for()
+    assert frame.locator("math").count()==7
+    assert frame.locator("mfrac,msqrt,msup").count()>=5
+    for bad in ["\\begin{enumerate}\n\\item\n\\end{enumerate}","", "$x",r"$\href{javascript:alert(1)}{x}$",r"\input{private}",
+                r"\item orphan",r"$\frac{1}$","\\begin{enumerate}\n\\item a",r"$\def\x{x}$"]:
+        source.fill(bad)
+        assert save.is_disabled()
+        page.click("#update")
+        assert page.inner_text("#error") and save.is_disabled(),bad
+    source.fill("\\title{</title><script>bad()</script>}\n<img src=x> % hidden\n\nA \\(a<b\\)\n$$x^2$$")
+    source.press("Tab")
+    assert page.locator("#update").evaluate("b=>b===document.activeElement")
+    page.keyboard.press("Enter")
+    frame.locator("h1").wait_for()
+    assert frame.locator("script,img").count()==0
+    assert frame.locator("p").count()==2
+    assert "hidden" not in frame.locator("body").inner_text()
+    assert frame.locator("math").count()==2
+    page.select_option("#language","fr")
+    assert 'lang="fr"' in page.locator("iframe").get_attribute("srcdoc")
+    page.on("dialog",lambda d:d.accept())
+    # The same synthetic exam that produced a visible key in other converters.
+    exam = (root/"exam.tex").read_text()
+    page.click("#exam")
+    assert source.input_value()==exam
+    assert "Solution blocks removed 1" in page.inner_text("#status")
+    expected = page.locator("iframe").get_attribute("srcdoc")
+    if not os.getenv("EXPORT_SAMPLE"):
+        assert expected==(root/"exam.html").read_text()
+    assert expected and "SECRETORCHID" not in expected
+    assert "CorrectChoice" not in expected and "second option" not in expected
+    assert "solution" not in expected.lower()
+    # Changing the entire key, including a title and maths, must be invisible.
+    changed=exam.replace(r"\CorrectChoice",r"\choice").replace("SECRETORCHID.",
+        "\\title{SENTINEL}\n$999$\n<script>throw Error()</script>")
+    source.fill(changed)
+    page.click("#update")
+    assert page.locator("iframe").get_attribute("srcdoc")==expected
+    for bad in [exam.replace(r"\part[9]",r"\part [9]"),
+                exam.replace("noprintanswers","printanswers"),
+                exam.replace("{exam}","[answers]{exam}"),
+                exam.replace(r"\end{solution}",""),
+                exam.replace(r"\begin{solution}",""),
+                exam.replace("solution","solutionorlines"),
+                exam.replace("SECRETORCHID",r"\begin{solution}"),
+                exam.replace(r"\part[9]",r"\part[3.5]"),
+                exam.replace(r"\end{choices}",""),
+                exam.replace(r"\begin{solution}",r"\begin{solution} text"),
+                exam.replace("One",r"\ifprintanswers One\fi"),
+                exam.replace("One",r"\input{secret}")]:
+        source.fill(bad)
+        page.click("#update")
+        assert page.inner_text("#error") and save.is_disabled(),bad
+        assert not page.locator("iframe").get_attribute("srcdoc")
+    def upload(name, text):
+        return {"name":name, "mimeType":"text/plain", "buffer":text.encode()}
+    main=upload("main.tex",r"\input{quiz}")
+    for files in [[main, upload("misc.tex","missing")],
+                  [main,upload("quiz.tex",r"\input{main}")],
+                  [main,upload("quiz.tex",exam),upload("unused.tex","oops")]]:
+        page.set_input_files("#file",files)
+        page.get_by_text("Import failed. Previous source retained.",exact=True).wait_for()
+        assert save.is_disabled()
+    page.set_input_files("#file",[upload("quiz.tex",exam),main])
+    with page.expect_download() as dl:
+        save.press("Enter")
+    student=Path(tmp)/"student.html"
+    dl.value.save_as(student)
+    assert student.read_text()==expected
+    if os.getenv("EXPORT_SAMPLE"):
+        (root/"exam.html").write_bytes(student.read_bytes())
+    page.goto(student.as_uri())
+    assert page.locator("h2").all_inner_texts()==["Question 1 (7 points)","Question 2"]
+    assert page.locator("h3").all_inner_texts()==["Part a (4 points)","Part b (9 points)"]
+    assert page.locator('ol[type="A"] > li').all_inner_texts()==["One","Two","Three"]
+    assert page.locator("math").count()==3
+    assert [page.locator(t).count() for t in ("mfrac","msqrt","msup")]==[1,1,2]
+    assert page.locator("nav a").count()==2
+    assert page.locator("script,annotation,meta[name=author],style ~ link").count()==0
+    page.goto((root/"index.html").as_uri())
+    page.click("#sample")
+    source.fill("New")
+    page.set_input_files("#file", root/"sample.tex")
+    with page.expect_download() as download:
+        save.press("Enter")
+    path=Path(tmp)/"worksheet.html"
+    download.value.save_as(path)
+    assert path.read_text()==page.locator("iframe").get_attribute("srcdoc")
+    if os.getenv("EXPORT_SAMPLE"):
+        (root/"sample.html").write_bytes(path.read_bytes())
+    page.goto(path.as_uri())
+    assert path.read_text()==(root/"sample.html").read_text()
+    assert page.locator("main h1").count()==1
+    assert page.locator("nav a").count()==4
+    assert page.locator("h3").all_inner_texts()==["Question "+str(i) for i in range(1,5)]
+    assert not page.locator("script,annotation,[aria-hidden]").count()
+    assert page.locator("math[display=block]").count()==3
+    assert "∑" in page.inner_text("body") and "∫" in page.inner_text("body")
+    page.keyboard.press("Tab")
+    page.keyboard.press("Enter")
+    assert page.evaluate("document.activeElement.id")=="q1"
+    page.set_viewport_size({"width":320,"height":640})
+    assert page.evaluate("document.documentElement.scrollWidth<=320")
+    assert not errors and not any(r.startswith("http") for r in requests), (errors,requests)
+    browser.close()
+    print("Offline browser tests passed")

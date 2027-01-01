@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; frame-src 'self'">
+<title>MathAccess · Student copy editor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f5;color:#142f38;font:1.05rem/1.55 system-ui}
+main{max-width:90rem;margin:auto;padding:2vw 4vw}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+header{border-bottom:1px solid #bacbc9;padding-bottom:1rem}
+h1,h2,p{margin:0}h1{font-size:1.55rem;letter-spacing:-.04em}
+b{background:#00635c;color:white;padding:.1em .38em;border-radius:.3em;margin-right:.35em}
+small{color:#305c58;font-weight:600}
+h2{font-size:1.2rem}
+.grid{display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);gap:2vw}
+section{min-width:0}
+.row{margin:1rem 0}
+button,input::file-selector-button{font:inherit;font-weight:650;background:#fff;color:#164843;border:1px solid #527774;border-radius:.45rem;cursor:pointer;padding:.6rem .85rem}
+select,input{font:inherit;max-width:100%}
+button.primary{background:#00635c;color:white}
+button:hover:enabled,input::file-selector-button:hover{background:#143944;color:white}
+button:disabled{opacity:.55;cursor:default}
+textarea,iframe{width:100%;height:58vh;min-height:22rem;border:1px solid #849d9e;border-radius:.6rem;background:white;display:block}
+textarea{padding:1rem;font:1rem/1.6 monospace;color:#153745;resize:vertical}
+:focus{outline:3px solid #aa4100;outline-offset:3px}
+code{overflow-wrap:anywhere}summary{cursor:pointer;font-weight:bold;color:#005d56}
+#status{margin:1rem 0;color:#254f4a}
+[role=alert]{color:#902600;font-weight:bold}
+@media(max-width:55rem){.grid{display:block}main{padding:1rem}}
+</style>
+<main>
+<header><h1><b aria-hidden="true">∑</b>MathAccess</h1><small>Offline editor · Files stay on this device</small></header>
+<div class="row"><p><strong>Create a student copy.</strong> Paste LaTeX or choose files. Check the preview and share only the downloaded HTML.</p></div>
+<p>For exams, keep answers inside <code>\begin{solution}</code> and <code>\end{solution}</code> on separate lines. Review the entire copy for clues, marks and missing content. Plain text stays visible.</p>
+<div class="row"><p id="instructions">Choose a .tex or .txt file, or select main.tex and its companion files together. Multi-file projects open as one editable text.</p></div>
+<details><summary>Supported LaTeX and reading tips</summary>
+<p>Use <code>\begin{questions}</code> with <code>\question[7]</code>, <code>parts</code> with <code>\part[4]</code> and <code>choices</code> with <code>\choice</code> or <code>\CorrectChoice</code>. Both choice commands look identical in student copies. Use integer marks and put each command at the start of a line. Put environment boundaries on their own lines. Load the exam example to try it.</p>
+<p>For projects use a separate line like <code>\input{algebra}</code> for each file. Select all files in one folder. No directories, PDFs or ZIPs.</p>
+<p>Use plain text and blank lines between paragraphs. Put \title{Title}, \section{Heading}, \begin{enumerate} and \end{enumerate} on separate lines. Start each question with \item followed by a space. Numbers continue across lists.</p>
+<p>Use $x^2$ or \(x\) inline and \[\frac{1}{2}\] or $$x$$ for display. Use simple expressions only. Leave out packages and custom commands. See README.md for limits.</p>
+<p>Open the HTML in a browser with native MathML. Check with the student's screen reader before sharing. Use heading navigation or the question links and browser zoom.</p></details>
+<div class="row"><input type="file" multiple aria-describedby="instructions" aria-label="Open LaTeX files" accept=".tex,.txt" id="file"><label>Worksheet language <select id="language"><option value="en">English</option><option value="fr">Français</option></select></label><button id="sample">Load problem set</button><button id="exam">Load exam</button></div>
+<p id="status" role="status"></p><p role="alert" id="error"></p>
+<div class="grid">
+<section><div class="row"><h2><label for="source">1. LaTeX source</label></h2></div>
+<textarea id="source" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="status"></textarea><div class="row"><button class="primary" id="update">Update preview</button></div>
+</section>
+<section><div class="row"><h2>2. Student preview</h2><button class="primary" id="save" disabled>Download student HTML</button></div>
+<iframe title="Student worksheet preview" sandbox></iframe></section>
+</div>
+<noscript>Enable JavaScript to convert worksheets locally.</noscript>
+</main>
+<script src="vendor/katex.min.js"></script>
+<script src="project.js"></script>
+<script src="worksheet.js"></script>
+<script src="editor.js"></script>
+</html>
