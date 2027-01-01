@@ -13,6 +13,8 @@ MathJax 4.1.3 and mathjax-newcm-font 4.1.3 (MathJax Consortium),
 Speech Rule Engine 5.0.0-rc.4 (Volker Sorge) and mj-context-menu
 are distributed under Apache-2.0. MathAccess modifies the MathJax browser
 adapter and speech worker to read bundled resources without network access.
+MathAccess adapts ClearSpeak actions for indices, binomials and French powers,
+and adds a vector arrow symbol mapping.
 https://github.com/mathjax/MathJax
 https://github.com/zorkow/speech-rule-engine
 """
@@ -29,6 +31,30 @@ def substitute(text, old, new):
 
 maps = {lang: json.loads((mj/f"sre/mathmaps/{lang}.json").read_text())
         for lang in ("base", "en", "fr", "nemeth", "euro")}
+
+# Extend the pinned ClearSpeak actions in the bundled maps only. Keep SRE's
+# child traversal and locale-specific operand order (notably French binomials).
+maps["base"]["base/symbols/math_symbols.min"].append({"key": "20D7", "category": "Mn"})
+for lang, language in (("en", "english"), ("fr", "french")):
+    # KaTeX uses a combining right arrow for the vector accent.
+    symbol = "vector arrow" if lang == "en" else "flèche de vecteur"
+    maps[lang][f"{lang}/symbols/math_symbols.min"].append(
+        {"key": "20D7", "mappings": {"default": {"default": symbol}}})
+    rules = maps[lang][f"{lang}/rules/clearspeak_{language}_actions.min"]["rules"]
+    actions = {row[1]: row for row in rules if row[0] == "Action"}
+    for name in ("subscript", "subscript-index"):
+        action = actions[name]
+        label, end = ("subscript", "end subscript") if lang == "en" else ("indice", "fin indice")
+        action[2] = substitute(action[2], '"sub"', f'"{label}"') + f'; [t] "{end}"'
+    start, end = (("binomial", "end binomial") if lang == "en" else
+                  ("coefficient binomial", "fin du coefficient binomial"))
+    action = actions["binomial"]
+    action[2] = f'[t] "{start}"; ' + action[2] + f'; [t] "{end}"'
+    if lang == "fr":
+        for name in ("superscript-simple-exponent", "superscript-simple-exponent-end",
+                     "superscript-ordinal-cap"):
+            actions[name][2] = actions["superscript"][2]
+
 worker = (mj/"sre/speech-worker.js").read_text()
 worker = substitute(worker,
     "fetch(t).then(t=>t.json()).catch(t=>console.log(t))",
@@ -38,7 +64,9 @@ engine = (mj/"mml-svg.js").read_text()
 engine = substitute(engine, r"""r=`\n      self.maps = '${us(s)}';\n      importScripts('${us(n)}');\n    `""",
                     "r="+json.dumps(worker))
 # ClearSpeak preferences for explicit grouping and LaTeX binomial notation.
-style = "Roots_RootEnd:Matrix_Combinatoric:Fraction_GeneralEndFrac"
+style = ("Roots_RootEnd:Matrix_Combinatoric:Fraction_GeneralEndFrac:"
+         "AbsoluteValue_AbsEnd:Paren_Speak:Log_LnAsNaturalLog:Caps_SayCaps:"
+         "SetMemberSymbol_Belongs:TriangleSymbol_Delta:MultsymbolDot_Dot")
 scripts = {}
 for lang in ("en","fr"):
     config = 'window.MathJax={options:{sre:{locale:"'+lang+'",style:"'+style+'"}},svg:{fontCache:"local"}};\n'

@@ -3,6 +3,8 @@ MathJax 4.1.3 and mathjax-newcm-font 4.1.3 (MathJax Consortium),
 Speech Rule Engine 5.0.0-rc.4 (Volker Sorge) and mj-context-menu
 are distributed under Apache-2.0. MathAccess modifies the MathJax browser
 adapter and speech worker to read bundled resources without network access.
+MathAccess adapts ClearSpeak actions for indices, binomials and French powers,
+and adds a vector arrow symbol mapping.
 https://github.com/mathjax/MathJax
 https://github.com/zorkow/speech-rule-engine
 

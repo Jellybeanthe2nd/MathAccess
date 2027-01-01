@@ -1,0 +1,73 @@
+x^n+1;x^{n+1}
+x^{a+b}+c;x^{a+b+c}
+x^n y;x^{ny}
+x^{2^3};(x^2)^3
+-x^2;(-x)^2
+x^{-2};-x^2
+x_i+1;x_{i+1}
+a_{n}b;a_{nb}
+x_i^2;x_{i^2}
+x^{a_b};x^a_b
+a_{i_j};a_i j
+|x|+1;|x+1|
+|x|y;|xy|
+|x-y|+z;|x-y+z|
+\overline{x}+1;\overline{x+1}
+\vec{x}+y;\vec{x+y}
+\mathbf{x};x
+x;X
+\Delta;\delta
+\Sigma;\sigma
+\alpha+\beta;\alpha-\beta
+\theta;\pi
+a(b+c);ab+c
+a-(b-c);a-b-c
+(x+y)z;x+yz
+a/(b+c);a/b+c
+x(y);xy
+x^2 x^3;x^{2x^3}
+2x^2;(2x)^2
+a\cdot b;a\times b
+a\div b;a/b
+x\pm y;x\mp y
+n!;n
+\sqrt[3]{x}+1;\sqrt[3]{x+1}
+\sqrt[n]{x}+1;\sqrt[n]{x+1}
+\sqrt{\frac{x}{y}};\frac{\sqrt{x}}{y}
+\frac{a}{\frac{b}{c}};\frac{\frac{a}{b}}{c}
+\frac{a}{b}c;\frac{a}{bc}
+\binom{n}{k}+1;\binom{n}{k+1}
+\binom{n+1}{k};n+\binom{1}{k}
+\sin(x)+y;\sin(x+y)
+\cos(x)y;\cos(xy)
+\sin^2 x;\sin(x^2)
+\sin^{-1}(x);\frac{1}{\sin x}
+\log_2(x)+1;\log_2(x+1)
+\ln(x)y;\ln(xy)
+\exp(x)+1;\exp(x+1)
+f(x)+y;f(x+y)
+f'(x);f''(x)
+\max(a,b);\min(a,b)
+\lim_{x\to 0} x+1;\lim_{x\to 0} (x+1)
+\sum_{i=1}^n i;\sum_{i=1}^{ni}
+\sum_{i=1}^n i+1;\sum_{i=1}^n (i+1)
+\prod_{k=1}^n k;\prod_{k=1}^{nk}
+\int_0^1 x\,dx;\int_0^{1x} dx
+\int_0^1 x\,dx+1;\int_0^1 (x+1)\,dx
+\iint x\,dx\,dy;\int x\,dx
+\frac{\partial f}{\partial x};\frac{df}{dx}
+\nabla f;\Delta f
+x<y;x\le y
+x>y;x\ge y
+x=y;x\ne y
+x\approx y;x\equiv y
+x\in A;x\notin A
+A\subset B;A\cap B
+A\cup B;A\cap B
+\forall x;\exists x
+(0,1);[0,1]
+\angle ABC;ABC
+90\degree;90
+1.2;12
+1,2;1.2
+\infty;-\infty

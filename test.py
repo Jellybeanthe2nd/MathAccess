@@ -68,16 +68,34 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
         formula=viewer.locator('mjx-container[data-semantic-locale="'+lang+'"]')
         formula.nth(count-1).wait_for(timeout=9000)
         phrases=formula.evaluate_all("nodes=>nodes.map(n=>n.getAttribute('data-semantic-speech-none'))")
-        print(lang, phrases)
+        print(lang, phrases if count < 20 else f"{count} expressions")
         assert all(phrases) and len(phrases)==count
         assert "empty" not in " ".join(phrases)
-        if lang=="fr":
+        if lang=="fr" and not name.startswith("pairs-"):
             assert "racine" in phrases[1]
+        if name.startswith("pairs-"):
+            spoken = dict(zip(expressions, phrases))
+            # Compare every expression, including across the original pair boundaries.
+            by_label = {}
+            for expr, label in spoken.items():
+                by_label.setdefault(label.casefold(), set()).add(expr)
+            duplicates = [group for group in by_label.values() if len(group) > 1]
+            assert all(group == {r"a\div b", "a/b"} for group in duplicates), (lang, duplicates)
+            for expr, en, fr in [
+                ("x_i+1", "end subscript plus 1", "fin indice plus 1"),
+                ("|x|+1", "end absolute value plus 1", "fin de valeur absolue plus 1"),
+                (r"\cos(x)y", "close paren y", "parenthèse droite y"),
+                (r"\vec{x}+y", "vector arrow", "flèche de vecteur"),
+                (r"\Delta", "cap Delta", "Delta majuscule"),
+                ("x^n+1", "power plus 1", "fin exposant plus 1"),
+                (r"\binom{n}{k}+1", "end binomial plus 1", "fin du coefficient binomial plus 1"),
+            ]:
+                assert (en if lang == "en" else fr) in spoken[expr], (lang, expr, spoken[expr])
         if name.startswith("scope-"):
             root_word, end, choose, variable, fraction = {
-                "en": ("the square root of", "end root", "5 choose 2", "n choose k",
+                "en": ("the square root of", "end root", "binomial 5 choose 2 end binomial", "binomial n choose k end binomial",
                        "the fraction with numerator 1 and denominator x"),
-                "fr": ("la racine carrée de", "fin racine", "2 parmi 5", "k parmi n",
+                "fr": ("la racine carrée de", "fin racine", "coefficient binomial 2 parmi 5 fin du coefficient binomial", "coefficient binomial k parmi n fin du coefficient binomial",
                        "fraction avec numérateur 1 et dénominateur x"),
             }[lang]
             finish = "end fraction" if lang=="en" else "fin fraction"
@@ -128,6 +146,15 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     for lang in ("en", "fr"):
         page.select_option("#language", lang)
         enhanced(f"scope-{lang}.html", len(scope), lang)
+    page.select_option("#language","en")
+    pairs = [line.split(";") for line in (root/"speech-pairs.txt").read_text().splitlines()]
+    expressions = list(dict.fromkeys(expr for pair in pairs for expr in pair))
+    source.fill("\\begin{questions}\n" + "\n".join(
+        "\\question $" + expr + "$" for expr in expressions) + "\n\\end{questions}")
+    page.click("#update")
+    for lang in ("en", "fr"):
+        page.select_option("#language", lang)
+        enhanced(f"pairs-{lang}.html", len(expressions), lang)
     page.select_option("#language","en")
     for bad in [exam.replace(r"\part[9]",r"\part [9]"),
                 exam.replace("noprintanswers","printanswers"),

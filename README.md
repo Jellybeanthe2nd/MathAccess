@@ -63,6 +63,10 @@ The build embeds the speech worker and its rule maps in MathJax’s MathML-to-SV
 
 From 1.0.1, MathJax uses ClearSpeak to announce the ends of roots and fractions and read binomial coefficients as combinations. For example, $\sqrt{x}+1$ ends with “end root plus one” and $\sqrt{x+1}$ ends with “plus one end root”. Re-export existing worksheets to get the new rules. The native MathML option uses the reader’s own speech settings.
 
+The current build also speaks parentheses, absolute value boundaries, capital letters and vector arrows. Local adjustments to the bundled Speech Rule Engine rules mark subscripts, binomials and French exponent boundaries. These changes add words to simple expressions.
+
+The [speech test set](speech-pairs.txt) contains 73 comparisons, with one pair per line separated by a semicolon. The offline browser suite compares all 142 distinct expressions in each language, ignoring capitalization. It allows equivalent division symbols to sound alike. Distinct labels can still sound similar or convey an incorrect meaning. In particular, check the scope of accents over multiple symbols and use explicit grouping for sums and products.
+
 The offline browser tests check generated text and keyboard focus labels in English and French. Try both roots and $\binom{5}{2}$ with your screen reader. Listen for “5 choose 2” or “2 parmi 5”. Exploring inside the binomial may still announce parentheses and rows. Implicit multiplication can still sound like adjacent terms.
 
 ### Verification and remaining manual checks
