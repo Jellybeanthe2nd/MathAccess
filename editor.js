@@ -44,7 +44,11 @@ SECRETORCHID. The second option is correct.
 const get=id=>document.getElementById(id);
 const input=get("source"), frame=document.querySelector("iframe"), save=get("save");
 let revision=0, output="";
+let fromPdf=false;
+const checkedPdf=get("checkedPdf");
+checkedPdf.onchange=()=>{save.disabled=!output || !checkedPdf.checked;};
 function reset(message){
+  checkedPdf.checked=false;
   revision++;output="";save.disabled=true;
   if(message) frame.srcdoc="";
   get("error").textContent="";
@@ -55,7 +59,12 @@ function preview(){
   try{
     const result=convert(input.value,get("language").value);
     frame.srcdoc=output=result.html;
-    save.disabled=false;
+    const marker=input.value.match(/^% MathAccess PDF draft[^\n]*/m);
+    fromPdf=fromPdf || !!marker;
+    get("pdfReview").hidden=!fromPdf;
+    get("pdfNote").textContent=fromPdf ?
+      "PDF draft. Headers and preamble omitted. Check all content. " + (marker?marker[0].slice(2):"") : "";
+    save.disabled=fromPdf;
     get("status").textContent="Preview ready · Questions "+result.questions+" · Expressions "+result.formulas+" · Solution blocks removed "+result.solutions + (result.warnings.length ? " · Review changes. "+result.warnings.join(" ") : "");
   }catch(err){frame.srcdoc="";get("error").textContent=err.message;}
 }
@@ -69,6 +78,7 @@ function replaceAllowed(){
 function loadExample(text){
   if(!replaceAllowed()) return;
   get("language").value="en";
+  fromPdf=false;
   input.value=text;
   preview();
 }
@@ -83,6 +93,7 @@ get("file").onchange=async event=>{
   try{
     const text=await readProject(files);
     if(current!==revision)return;
+    fromPdf=files.some(f=>f.name.endsWith(".review.txt"));
     input.value=text;
     preview();
   }catch(err){
@@ -93,7 +104,7 @@ get("file").onchange=async event=>{
   }
 };
 save.onclick=()=>{
-  if(!output)return;
+  if(!output || (fromPdf && !checkedPdf.checked))return;
   let html;
   try {
     html=studentCopy(output,get("language").value,get("format").value==="explore");

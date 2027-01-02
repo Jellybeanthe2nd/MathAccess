@@ -1,0 +1,2 @@
+pdfmath==0.1.0
+pdfminer.six==20260107

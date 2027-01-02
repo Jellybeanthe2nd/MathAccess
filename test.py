@@ -216,7 +216,7 @@ with sync_playwright() as pw, TemporaryDirectory() as tmp:
     student_copy=enhanced("gemini-paste.html",5,"en")
     for filename in ("gemini.tex","gemini-paste.txt"):
         page.set_input_files("#file",root/"tests"/filename)
-        page.wait_for_function("document.querySelector('#save').disabled===false || document.querySelector('#error').textContent")
+        page.locator('#save:enabled, #error:not(:empty)').first.wait_for(state='attached')
         assert not page.inner_text("#error"), page.inner_text("#error")
         assert page.locator("iframe").get_attribute("srcdoc")==native
         assert enhanced("gemini-"+filename+".html",5,"en")==student_copy
